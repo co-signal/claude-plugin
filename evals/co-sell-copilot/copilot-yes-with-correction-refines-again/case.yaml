@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: copilot-yes-with-correction-refines-again
+context:
+  history_file: history.jsonl

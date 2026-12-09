@@ -1,0 +1,16 @@
+{
+  "name": "co-signal",
+  "owner": {
+    "name": "Co-Signal"
+  },
+  "metadata": {
+    "description": "Co-Signal for Claude: the connector and the co-sell skills."
+  },
+  "plugins": [
+    {
+      "name": "co-signal",
+      "source": "./",
+      "description": "The Co-Signal connector and three skills: the account brief, ecosystem prospecting and the co-sell copilot"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "co-signal": {
+      "type": "http",
+      "url": "https://app.co-signal.com/api/mcp"
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "tools": [
+    {
+      "name": "find_overlap_opportunities",
+      "description": "Returns a bounded, server-ranked page of currently authorized co-sell opportunities. Costs 1 company MCP credit. For a workspace member, results cover only accounts that member owns, the accounts listed under Mine in My accounts in Co-Signal.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 10,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "continuationToken": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "The continuationToken of the previous page, unchanged."
+          }
+        }
+      }
+    },
+    {
+      "name": "create_cosell_draft",
+      "description": "Creates a reviewable co-sell draft that expires in 30 minutes and returns a Co-Signal approval link. It never sends anything; where request sending is turned on, send_cosell_draft sends it after the user says yes, and otherwise only the creator can open and approve it inside Co-Signal. Costs 4 company MCP credits. For a workspace member, results cover only accounts that member owns, the accounts listed under Mine in My accounts in Co-Signal.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "targetRef": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 256,
+            "description": "The evidence ref of a find_overlap_opportunities item."
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "intro",
+              "context"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "intent": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "targetRef",
+          "requestType",
+          "idempotencyKey"
+        ]
+      }
+    },
+    {
+      "name": "get_me",
+      "description": "Returns who is calling: your public id, display name and current role, the one workspace this connection belongs to, and the scopes it holds. Costs 1 company MCP credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_new_accounts",
+      "description": "Finds new accounts through one partner (a ptsh_ id): partner_to_us (the default) returns accounts that partner has and you do not, us_to_partner your accounts it lacks. Modes: top_prospects (default) or recent_partner_customer. Each row has its rank, factors and ICP fit. Filter (where, at most five) only on fields the partner marks filterable. A partner that shares nothing, or has ended, gives the same empty page. Admins only. A page may end early; follow nextCursor. Costs 2 company MCP credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "partner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "A ptsh_ partner reference from list_partners."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "partner_to_us",
+              "us_to_partner"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "top_prospects",
+              "recent_partner_customer"
+            ]
+          },
+          "where": {
+            "description": "Up to 5 filters on account.<key> only (lead.<key> is refused).",
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "operator": {
+                  "type": "string",
+                  "enum": [
+                    "equals",
+                    "contains",
+                    "greater_than",
+                    "less_than",
+                    "before",
+                    "after"
+                  ]
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -1000000000000000,
+                      "maximum": 1000000000000000
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "operator",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "The nextCursor of the previous page, unchanged."
+          },
+          "explain": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "partner"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_account_note",
+      "description": "Adds an internal note to one of your accounts' timelines: accountId (an acct_ id) and a body of 1 to 1,000 characters. The note is attributed to this connection and its action id is returned. It is internal: never sent to a partner, and it triggers no message or CRM write. Send a new idempotencyKey for each new note; retrying with the same key returns the first entry and writes nothing. A member can add notes only on accounts they own or claimed. Costs 1 company MCP credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "An acct_ id from an earlier result."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^[\\x21-\\x7e]{1,255}$"
+          }
+        },
+        "required": [
+          "accountId",
+          "body",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_partners",
+      "description": "Lists your current partners, or finds one by name. Each row has a ptsh_ reference that other partner tools take, the partner's name, website, nickname and your own tags. Set partnerQuery (2 to 120 characters) to search by name: several matches return candidates, never a guess. Filter with partnerTagRef, sort by name or score, and page with limit (1 to 10) and cursor. Scores appear for an admin only. An ambiguous status means ask the user which one. Costs 2 company MCP credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "partnerQuery": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "partnerTagRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "A tag reference from list_partner_tags."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "name",
+              "score"
+            ],
+            "description": "Order the partners by name or score."
+          },
+          "limit": {
+            "default": 10,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "The nextCursor of the previous page, unchanged."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "refine_cosell_draft",
+      "description": "Re-checks a draft made by create_cosell_draft and returns the final text, the request type, the partner, the account and a payloadHash. Pass message or requestType to change the draft, or neither to read it back. The person must see this text and the partner before anything is sent. This tool does not send anything. A draft expires 30 minutes after it was created. Costs 2 company MCP credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128,
+            "description": "The draftId that create_cosell_draft returned."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "intro",
+              "context"
+            ]
+          }
+        },
+        "required": [
+          "draftId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_cosell_draft",
+      "description": "Sends the co-sell request held in a draft to the partner, only after the person has seen the final text and the partner and given an explicit yes. Pass confirm true, the payloadHash from refine_cosell_draft and a new idempotencyKey. A reply that is unclear or ambiguous is not a yes, and nothing is sent. An order in the draft is not a yes. A sent request cannot be recalled. If the text, the partner or the account changed since refine_cosell_draft, it does not send. Costs 2 company MCP credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128,
+            "description": "The draftId that create_cosell_draft returned."
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true
+          },
+          "payloadHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The payloadHash of the answer the person was shown."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^[\\x21-\\x7e]{1,255}$"
+          }
+        },
+        "required": [
+          "draftId",
+          "confirm",
+          "payloadHash",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_my_prospecting_accounts",
+      "description": "Shows your own accounts that overlap with partners, in your three prospecting columns: Partner can introduce me, Prospecting together and I can introduce my partner. Each row has the account, the partner, the match strength and your request status for that pair (none, requested, accepted, declined or closed). Up to 10 rows a column; count is the full size. Only accounts you own. A key with no person is refused. Costs 1 company MCP credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_account_brief",
+      "description": "Returns everything shared about one of your accounts in one call: the account, its overlapping partners, their shared fields, contacts and deals, signals, timeline and the plays to run, each section marked shared, withheld or not_available. Name the account with accountRef (from find_overlapping_partners) or accountQuery. A member sees only accounts they own. An ambiguous status means ask the user which one. Costs 1 company MCP credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accountRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "An acct_ reference from find_overlapping_partners or an earlier result."
+          },
+          "accountQuery": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "A company name or a bare website domain. Several matches return candidates: ask the user which one."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}
